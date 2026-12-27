@@ -1,6 +1,16 @@
 # Tonearm
 
-A native Windows music player. Run `dist\Tonearm\Tonearm.exe` (needs the .NET 10 Desktop Runtime).
+A native Windows music player.
+
+## Download
+
+1. Get `Tonearm-<version>-win-x64.zip` from the [latest release](https://github.com/MaxmilianMasawe/tonearm/releases/latest).
+2. Unzip it anywhere and keep the files together.
+3. Run `Tonearm.exe`. Nothing needs to be installed.
+
+Needs 64-bit Windows 10 (version 2004) or later. The app is not code-signed, so Windows may show a SmartScreen warning the first time.
+
+## Features
 
 - **Formats:** anything FFmpeg can decode, including MP3, FLAC, M4A/AAC/ALAC, OGG, Opus, WAV, WMA, AIFF, APE, WavPack, DSD, AC3, DTS and tracker modules. DRM-protected files cannot be played.
 - **Speed and pitch:** independent, any value from 10 to 400 percent. At 100/100 the sound is passed through untouched.
@@ -17,7 +27,7 @@ Your library, lyrics and settings are stored in `%LocalAppData%\Tonearm`. Music 
 | `src/Views`, `src/Controls` | Interface (WPF) |
 | `tests` | `engine_test.py` measures real engine output; `LyricsTest` checks name clean-up and lyrics matching |
 
-Rebuild with `.\build.ps1`, even while Tonearm is open; the new version starts next time (add `-Native` to recompile the engine).
+Rebuild with `.\build.ps1`, even while Tonearm is open; the new version starts next time (add `-Native` to recompile the engine). `.\release.ps1` packs the downloadable zip. Both need the .NET SDK, FFmpeg and packages in `.tools`, which is not part of this repository.
 
 ## Licences
 
