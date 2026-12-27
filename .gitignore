@@ -1,0 +1,15 @@
+# Local SDK, FFmpeg, NuGet cache and test music
+.tools/
+
+# Build output
+dist/
+native/bin/
+native/obj/
+bin/
+obj/
+
+# Python / editor
+__pycache__/
+*.pyc
+.vs/
+*.user
