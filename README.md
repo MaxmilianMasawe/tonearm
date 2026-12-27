@@ -6,6 +6,8 @@ What sets it apart is what you can do with a song while it plays: slow it down o
 
 There is no account, no adverts and no streaming.
 
+![A song playing in Tonearm, with its cover on the left and time-synced lyrics on the right](docs/screenshots/lyrics.png)
+
 ## Download
 
 1. Get `Tonearm-<version>-win-x64.zip` from the [latest release](https://github.com/MaxmilianMasawe/tonearm/releases/latest).
@@ -13,6 +15,14 @@ There is no account, no adverts and no streaming.
 3. Run `Tonearm.exe`. Nothing needs to be installed.
 
 Needs 64-bit Windows 10 (version 2004) or later. The app is not code-signed, so Windows may show a SmartScreen warning the first time.
+
+## Screenshots
+
+| | |
+| --- | --- |
+| **Songs**<br>![The song list, with album, lyrics status and length for each song](docs/screenshots/songs.png) | **Albums**<br>![A grid of album covers](docs/screenshots/albums.png) |
+| **Artists**<br>![A grid of artists with the number of songs by each](docs/screenshots/artists.png) | **Liked songs**, in the colours of the current cover<br>![The liked songs list with a green theme](docs/screenshots/liked.png) |
+| **Lyrics finder**<br>![The lyrics finder, listing songs that still need lyrics](docs/screenshots/lyrics-finder.png) | |
 
 ## Features
 
