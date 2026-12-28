@@ -34,6 +34,7 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) => keys = MediaKeys.TryCreate(P, new WindowInteropHelper(this).Handle);
         StateChanged += (_, _) => Frame(); Loaded += (_, _) => Frame();
         Closing += (_, _) => { var r = RestoreBounds; if (!r.IsEmpty) s.Window = [r.X, r.Y, r.Width, r.Height]; s.Maximized = WindowState == WindowState.Maximized; };
+        Wardrobe.Recent = App.Settings.RecentDesigns;
         PreviewKeyDown += Keys_Down;
         DragEnter += Drag; DragOver += Drag; DragLeave += (_, _) => DropHint.Visibility = Visibility.Collapsed;
         Drop += (_, e) => { DropHint.Visibility = Visibility.Collapsed; if (e.Data.GetData(DataFormats.FileDrop) is string[] f) Open(f, false); };
@@ -47,14 +48,25 @@ public partial class MainWindow : Window
         MaxButton.Content = max ? "\uE923" : "\uE922"; MaxButton.ToolTip = max ? "Restore" : "Maximise";
     }
 
-    // ── colour ──
+    // ── colour and design ──
 
-    async void Paint()
+    string? lookFor; Look? look;
+    static string DesignKey(Track t) => t.CoverKey ?? "name:" + t.CoverSeed;
+
+    public async void Paint()
     {
         var t = P.Current;
         if (t == null) { Theme.Rest(); return; }
-        if (await Covers.Get(t.CoverKey, 128) is { } img) { if (P.Current == t) { var (h, c) = Covers.Dominant(img); Theme.FromCover(h, c); } }
-        else if (P.Current == t) Theme.FromCover(Theme.Seeded(t.CoverSeed).hue, 0.085);
+        var key = DesignKey(t);
+        if (lookFor != key)
+        {
+            var img = await Covers.Get(t.CoverKey, 480); if (P.Current != t) return;
+            img ??= Controls.CoverView.Sleeve(t.CoverSeed);
+            var l = await Task.Run(() => Look.From(img)); if (P.Current != t) return;
+            (lookFor, look) = (key, l);
+        }
+        if (!App.Settings.CoverTexture) { Theme.Wear(look!.ColourOnly()); return; }
+        look!.Design = Wardrobe.Pick(key, look); App.Settings.RecentDesigns = Wardrobe.Recent; Theme.Wear(look);
     }
 
     // ── navigation ──

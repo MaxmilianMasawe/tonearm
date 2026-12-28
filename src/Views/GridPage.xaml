@@ -4,7 +4,7 @@
     <ListBox x:Name="Rows" ItemContainerStyle="{StaticResource PlainRow}" SizeChanged="Rows_SizeChanged" Focusable="False">
       <ListBox.ItemTemplate><DataTemplate><ItemsControl ItemsSource="{Binding}" Focusable="False"><ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate><DataTemplate><Button Style="{StaticResource ButtonBase}" Width="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}" Padding="9" HorizontalContentAlignment="Stretch" AutomationProperties.Name="{Binding Name}" Click="Tile_Click">
-          <StackPanel><c:CoverView Height="{Binding ActualWidth, RelativeSource={RelativeSource Self}}" Radius="8" CoverKey="{Binding CoverKey}" Seed="{Binding Seed}" Round="{Binding Round}"/>
+          <StackPanel><c:CoverView Height="{Binding ActualWidth, RelativeSource={RelativeSource Self}}" Radius="{DynamicResource CoverLarge}" CoverKey="{Binding CoverKey}" Seed="{Binding Seed}" Round="{Binding Round}"/>
             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="1,10,0,0"/><TextBlock Text="{Binding Line}" Style="{StaticResource Dim}" Margin="1,2,0,4"/></StackPanel></Button></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></DataTemplate></ListBox.ItemTemplate></ListBox>
   </DockPanel>
 </UserControl>

@@ -25,8 +25,10 @@ public partial class App : Application
 
         single = new Mutex(true, Channel, out bool first);
         if (!first) { Forward(e.Args); Shutdown(); return; }
+        Guard.Start();
 
         Theme.Init(Resources);
+        Controls.SmoothScroll.Enable();
         Settings = Settings.Load();
         try { Db = new Database(); }
         catch (Microsoft.Data.Sqlite.SqliteException x)
@@ -35,6 +37,7 @@ public partial class App : Application
             MessageBox.Show($"The music library could not be opened.\n\n{x.Message}\n\nIt is stored in:\n{Settings.Dir}", "Tonearm");
             Shutdown(); return;
         }
+        Engine.LogCrashes(Log.FilePath);
         bool sound = Engine.Init();
         if (Settings.Device != null) Engine.SelectDevice(Settings.Device);
         Library = new Library(Db, Settings);
@@ -51,6 +54,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         if (Player != null) { Lyrics.Stop(); Player.Remember(); Settings.Save(); Engine.Shutdown(); Db.Dispose(); }
+        Guard.Closing();
         base.OnExit(e);
     }
 

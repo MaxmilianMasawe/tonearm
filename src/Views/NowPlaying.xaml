@@ -1,12 +1,11 @@
 <UserControl x:Class="Tonearm.Views.NowPlaying" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:Tonearm.Controls">
-  <Grid Background="{DynamicResource Bg}" ClipToBounds="True">
-    <Rectangle Opacity="0.75" IsHitTestVisible="False"><Rectangle.Fill><DrawingBrush Stretch="Fill"><DrawingBrush.Drawing><GeometryDrawing Brush="{DynamicResource Glow}"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,1,1"/></GeometryDrawing.Geometry></GeometryDrawing></DrawingBrush.Drawing></DrawingBrush></Rectangle.Fill>
-      <Rectangle.OpacityMask><RadialGradientBrush Center="0.22,0.42" GradientOrigin="0.22,0.42" RadiusX="0.62" RadiusY="0.95"><GradientStop Color="#FF000000" Offset="0"/><GradientStop Color="#00000000" Offset="1"/></RadialGradientBrush></Rectangle.OpacityMask></Rectangle>
+  <Grid Background="Transparent" ClipToBounds="True">
+    <Rectangle Fill="{DynamicResource Hush}" IsHitTestVisible="False"><Rectangle.OpacityMask><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#66000000" Offset="0"/><GradientStop Color="#99000000" Offset="0.32"/><GradientStop Color="#FF000000" Offset="0.5"/></LinearGradientBrush></Rectangle.OpacityMask></Rectangle>
     <Grid Margin="56,58,40,0">
       <Grid.ColumnDefinitions><ColumnDefinition Width="5*" MaxWidth="470"/><ColumnDefinition Width="64"/><ColumnDefinition Width="7*"/></Grid.ColumnDefinitions>
       <Grid x:Name="Left" SizeChanged="Left_SizeChanged"><StackPanel VerticalAlignment="Center" Margin="0,0,0,24">
-        <c:CoverView x:Name="Cover" Radius="12" HorizontalAlignment="Left"/>
-        <c:Spectrum x:Name="Bars" Height="40" Margin="0,18,0,0" Fill="{DynamicResource Accent}" Opacity="0.85" HorizontalAlignment="Left"/>
+        <c:CoverView x:Name="Cover" Radius="{DynamicResource CoverLarge}" HorizontalAlignment="Left"/>
+        <c:Spectrum x:Name="Bars" Height="50" Margin="0,16,0,0" Fill="{DynamicResource Accent}" Opacity="0.85" HorizontalAlignment="Left"/>
         <TextBlock x:Name="TitleText" Style="{StaticResource H1}" FontSize="29" Margin="0,16,0,0" TextWrapping="Wrap" MaxHeight="76"/>
         <TextBlock x:Name="ArtistText" Style="{StaticResource Dim}" FontSize="16" Margin="0,5,0,0"/>
         <TextBlock x:Name="FormatText" Style="{StaticResource Dim}" Foreground="{DynamicResource TextFaint}" FontSize="12.5" Margin="0,8,0,0"/></StackPanel></Grid>

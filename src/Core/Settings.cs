@@ -19,6 +19,9 @@ public class Settings
     public bool SaveLrcFiles { get; set; }
     /// <summary>Show lyrics as a still page instead of following the song.</summary>
     public bool ReadLyrics { get; set; }
+    /// <summary>Let the app take on the texture of the cover, not only its colour.</summary>
+    public bool CoverTexture { get; set; } = true;
+    public List<string> RecentDesigns { get; set; } = [];
     public string SortBy { get; set; } = "Title";
     public bool SortDescending { get; set; }
     public List<long> Queue { get; set; } = [];
@@ -57,18 +60,20 @@ public class Settings
 public static class Log
 {
     static readonly Lock gate = new();
-    public static void Write(string where, Exception e)
+    public static string FilePath => Path.Combine(Settings.Dir, "log.txt");
+    public static void Write(string where, Exception e) => Note(where, e.ToString());
+    public static void Note(string where, string text)
     {
         try
         {
             lock (gate)
             {
                 Directory.CreateDirectory(Settings.Dir);
-                var f = Path.Combine(Settings.Dir, "log.txt");
+                var f = FilePath;
                 if (File.Exists(f) && new FileInfo(f).Length > 1_000_000) File.Delete(f);
-                File.AppendAllText(f, $"{DateTime.Now:u} [{where}] {e}\n");
+                File.AppendAllText(f, $"{DateTime.Now:u} [{where}] {text}\n");
             }
         }
-        catch (IOException) { }
+        catch (Exception x) when (x is IOException or UnauthorizedAccessException) { }
     }
 }

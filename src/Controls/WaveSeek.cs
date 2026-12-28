@@ -11,7 +11,7 @@ namespace Tonearm.Controls;
 /// <summary>Seek bar drawn as the song's own loudness. Click or drag anywhere to go there.</summary>
 public class WaveSeek : RangeBase
 {
-    float[]? peaks; StreamGeometry? bars; Size barsFor; double hover = -1; bool drag; double dragAt;
+    float[]? peaks; Geometry? bars; SeekStyle style; Size barsFor; double hover = -1; bool drag; double dragAt;
     public event Action<double>? SeekTo;
 
     public static readonly DependencyProperty PlayedProperty = Brush(nameof(Played)), RestProperty = Brush(nameof(Rest)), TipBackProperty = Brush(nameof(TipBack)), TipTextProperty = Brush(nameof(TipText));
@@ -21,7 +21,7 @@ public class WaveSeek : RangeBase
     public Brush TipBack { get => (Brush)GetValue(TipBackProperty); set => SetValue(TipBackProperty, value); }
     public Brush TipText { get => (Brush)GetValue(TipTextProperty); set => SetValue(TipTextProperty, value); }
 
-    public WaveSeek() { Cursor = Cursors.Hand; Focusable = true; SmallChange = 5; LargeChange = 30; ClipToBounds = false; }
+    public WaveSeek() { Cursor = Cursors.Hand; Focusable = true; SmallChange = 5; LargeChange = 30; ClipToBounds = false; Theme.Worn += _ => { if (Theme.Look?.Design.Seek != style) { bars = null; InvalidateVisual(); } }; }
 
     public void SetPeaks(float[]? p) { peaks = p; bars = null; InvalidateVisual(); }
 
@@ -47,7 +47,8 @@ public class WaveSeek : RangeBase
         if (bars == null || barsFor != RenderSize) Build(w, h);
         double at = drag ? dragAt : Maximum > 0 ? Math.Clamp(Value / Maximum, 0, 1) : 0;
         dc.DrawGeometry(Rest, null, bars);
-        dc.PushClip(new RectangleGeometry(new Rect(0, 0, w * at, h))); dc.DrawGeometry(Played, null, bars); dc.Pop();
+        dc.PushClip(new RectangleGeometry(new Rect(0, 0, w * at, h))); dc.DrawGeometry(Played, null, bars); dc.Pop(); if (style == SeekStyle.Line) dc.DrawEllipse(Played, null, new Point(Math.Clamp(w * at, 6, w - 6), h / 2), 6.5, 6.5);
+        if (Graphs.Sparse(style) && Maximum > 0) dc.DrawRoundedRectangle(Played, null, new Rect(Math.Clamp(w * at - 1, 0, w - 2), 0, 2, h), 1, 1);
         if (hover >= 0 && Maximum > 0)
         {
             double x = Math.Round((drag ? dragAt : hover) * w);
@@ -63,22 +64,14 @@ public class WaveSeek : RangeBase
 
     void Build(double w, double h)
     {
-        const double bw = 2.5, gap = 1.5;
-        var g = new StreamGeometry(); int n = Math.Max(1, (int)((w + gap) / (bw + gap)));
-        using (var c = g.Open())
-            for (int i = 0; i < n; i++)
-            {
-                double v = 0.0;
-                if (peaks is { Length: > 0 } p)
-                {
-                    int a = (int)((double)i / n * p.Length), b = Math.Max(a + 1, (int)((double)(i + 1) / n * p.Length));
-                    for (int k = a; k < b && k < p.Length; k++) v = Math.Max(v, p[k]);
-                    v = Math.Pow(v, 1.35); // more shape in loud modern masters
-                }
-                double bh = Math.Max(2.5, v * h), x = i * (bw + gap), y = (h - bh) / 2;
-                c.BeginFigure(new Point(x, y), true, true); c.LineTo(new Point(x + bw, y), false, false); c.LineTo(new Point(x + bw, y + bh), false, false); c.LineTo(new Point(x, y + bh), false, false);
-            }
-        g.Freeze(); bars = g; barsFor = RenderSize;
+        style = Theme.Look?.Design.Seek ?? SeekStyle.Bars; barsFor = RenderSize;
+        // loud all the way through is common, so half of the height tells how this moment compares with the rest of the same song
+        double low = 0, high = 1; if (peaks is { Length: > 8 } all) { var o = all.Order().ToArray(); low = Math.Pow(o[o.Length / 12], 1.35); high = Math.Max(low + 0.08, Math.Pow(o[^1], 1.35)); }
+        bars = Graphs.Song(style, w, h, (from, to) =>
+        {
+            if (peaks is not { Length: > 0 } p) return 0; double v = 0; int a = Math.Clamp((int)(from / w * p.Length), 0, p.Length - 1), b = Math.Max(a + 1, (int)(to / w * p.Length));
+            for (int k = a; k < b && k < p.Length; k++) v = Math.Max(v, p[k]); v = Math.Pow(v, 1.35); return v * (0.5 + 0.5 * Math.Clamp((v - low) / (high - low), 0, 1));
+        });
     }
 
     protected override AutomationPeer OnCreateAutomationPeer() => new Peer(this);

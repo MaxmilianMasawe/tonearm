@@ -6,7 +6,7 @@ export PATH=/c/msys64/mingw64/bin:$PATH
 mkdir -p obj bin
 FF=../.tools/ffmpeg
 [ -f obj/rubberband.o ] || g++ -std=c++17 -O3 -ffast-math -DNDEBUG -DNOMINMAX -c vendor/rubberband/single/RubberBandSingle.cpp -o obj/rubberband.o &
-[ -f obj/miniaudio.o ] || gcc -O2 -c miniaudio_impl.c -o obj/miniaudio.o &
+[ obj/miniaudio.o -nt build.sh ] || gcc -O2 -DNDEBUG -c miniaudio_impl.c -o obj/miniaudio.o &
 g++ -std=c++17 -O2 -Wall -Wno-unused-function -I$FF/include -c engine.cpp -o obj/engine.o
 wait
 g++ -shared -static -static-libgcc -static-libstdc++ -s -o bin/tonearm_engine.dll obj/engine.o obj/rubberband.o obj/miniaudio.o \

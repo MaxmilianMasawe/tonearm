@@ -37,7 +37,7 @@ public partial class SettingsPage : UserControl
         }
         var d = Engine.Devices(); Device.ItemsSource = new[] { "Windows default" }.Concat(d).ToList(); Device.SelectedIndex = s.Device != null && d.Contains(s.Device) ? d.IndexOf(s.Device) + 1 : 0;
         Step.ItemsSource = Steps.Select(x => $"{x} seconds").ToList(); Step.SelectedIndex = Math.Max(0, Array.IndexOf(Steps, s.SeekStep));
-        Auto.IsChecked = s.AutoLyrics; Files.IsChecked = s.SaveLrcFiles; filling = false;
+        Auto.IsChecked = s.AutoLyrics; Files.IsChecked = s.SaveLrcFiles; Texture.IsChecked = s.CoverTexture; TextureText.Text = $"Picks from {Designs.All.Length} designs by the cover’s colours, texture and shapes, without repeating recent ones. Turn this off for one calm colour."; filling = false;
     }
 
     void Add_Click(object s, RoutedEventArgs e) { Main.AddFolderDialog(); Refresh(); }
@@ -49,5 +49,6 @@ public partial class SettingsPage : UserControl
         if (!Engine.SelectDevice(name)) Main.Toast("That output could not be opened.");
     }
     void Step_Changed(object s, SelectionChangedEventArgs e) { if (!filling && Step.SelectedIndex >= 0) { App.Settings.SeekStep = Steps[Step.SelectedIndex]; App.Settings.Save(); } }
+    void Texture_Click(object s, RoutedEventArgs e) { if (filling) return; App.Settings.CoverTexture = Texture.IsChecked == true; App.Settings.Save(); Main.Paint(); }
     void Lyrics_Click(object s, RoutedEventArgs e) { if (filling) return; App.Settings.AutoLyrics = Auto.IsChecked == true; App.Settings.SaveLrcFiles = Files.IsChecked == true; App.Settings.Save(); }
 }

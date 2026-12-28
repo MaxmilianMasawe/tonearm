@@ -54,6 +54,13 @@ public class CoverView : FrameworkElement
         dc.Pop();
     }
 
+    /// <summary>The drawn sleeve as a picture, so songs without art dress the app too.</summary>
+    public static BitmapSource Sleeve(string seed)
+    {
+        var v = new DrawingVisual(); using (var dc = v.RenderOpen()) Sleeve(dc, 240, 240, seed);
+        var b = new RenderTargetBitmap(240, 240, 96, 96, PixelFormats.Pbgra32); b.Render(v); b.Freeze(); return b;
+    }
+
     static void Sleeve(DrawingContext dc, double w, double h, string seed)
     {
         var (hue, hash) = Theme.Seeded(seed);

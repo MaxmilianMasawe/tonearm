@@ -23,6 +23,9 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <mmdeviceapi.h>
+#include <csignal>
+#include <exception>
 
 extern "C" {
 #include <libavcodec/avcodec.h>
@@ -137,7 +140,9 @@ struct Decoder {
         av_channel_layout_uninit(&src);
         if (r < 0 || !swr) return false;
         if (rate != outRate) { av_opt_set_int(swr, "filter_size", 64, 0); av_opt_set_double(swr, "cutoff", 0.97, 0); }
-        return swr_init(swr) >= 0;
+        if (swr_init(swr) >= 0) return true;
+        swr_free(&swr); // a half-made converter must not be used for the next frame
+        return false;
     }
 
     // Appends interleaved stereo to `out`. Returns frames appended; 0 with finished=true at the end.
@@ -171,6 +176,7 @@ struct Decoder {
             resync = false;
         }
         int cap = swr_get_out_samples(swr, frame->nb_samples);
+        if (cap <= 0) return;
         size_t base = out.size();
         out.resize(base + (size_t)cap * 2);
         uint8_t *o[1] = {(uint8_t *)(out.data() + base)};
@@ -225,6 +231,36 @@ struct Decoder {
 };
 
 // ───────────────────────── Engine ─────────────────────────
+
+// Hears from Windows that the default output changed. It only raises a flag: the DSP thread is the one
+// place that opens, starts and closes the device while playing. (miniaudio's own re-routing swaps the
+// stream from Windows' thread, and crashes when the device is restarted at the same moment.)
+struct OutputWatch : IMMNotificationClient {
+    std::atomic<bool> changed{false};
+    IMMDeviceEnumerator *list = nullptr;
+
+    void start() {
+        if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator), (void **)&list))) { list = nullptr; return; }
+        if (FAILED(list->RegisterEndpointNotificationCallback(this))) { list->Release(); list = nullptr; }
+    }
+    void stop() { if (list) { list->UnregisterEndpointNotificationCallback(this); list->Release(); list = nullptr; } }
+
+    HRESULT STDMETHODCALLTYPE OnDefaultDeviceChanged(EDataFlow flow, ERole role, LPCWSTR) override {
+        if (flow == eRender && role == eConsole) changed = true;
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE OnDeviceStateChanged(LPCWSTR, DWORD) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnDeviceAdded(LPCWSTR) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnDeviceRemoved(LPCWSTR) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnPropertyValueChanged(LPCWSTR, const PROPERTYKEY) override { return S_OK; }
+    // Lives as long as the engine, so it is not counted.
+    ULONG STDMETHODCALLTYPE AddRef() override { return 1; }
+    ULONG STDMETHODCALLTYPE Release() override { return 1; }
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void **out) override {
+        if (id == __uuidof(IUnknown) || id == __uuidof(IMMNotificationClient)) { *out = this; return S_OK; }
+        *out = nullptr; return E_NOINTERFACE;
+    }
+};
 
 struct Chunk { int track; int64_t pos; std::vector<float> data; size_t off = 0; bool eof = false; };
 struct Segment { double at; int track; double pos; };           // stream time -> track + track position
@@ -283,6 +319,7 @@ struct Engine {
     ma_device dev{}; bool devOk = false;
     bool useDefault = true; ma_device_id devId{};
     std::vector<ma_device_info> devices;
+    OutputWatch watch;
 
     std::thread decThread, dspThread;
 
@@ -294,8 +331,15 @@ struct Engine {
             ctxOk = ma_context_init(nullptr, 0, nullptr, &ctx) == MA_SUCCESS;
             openDevice(true);
         }
-        decThread = std::thread([this] { decodeLoop(); });
-        dspThread = std::thread([this] { dspLoop(); });
+        // An exception leaving a thread would end the whole app without a word.
+        decThread = std::thread([this] { while (!quit) try { decodeLoop(); } catch (...) { decodeFailed(); } });
+        dspThread = std::thread([this] {
+            bool com = SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
+            if (!offline) watch.start();
+            while (!quit) try { dspLoop(); } catch (...) { rb.reset(); stretching = false; Sleep(50); }
+            watch.stop();
+            if (com) CoUninitialize();
+        });
     }
 
     void stopAll() {
@@ -320,6 +364,7 @@ struct Engine {
         c.dataCallback = callback;
         c.pUserData = this;
         c.periodSizeInMilliseconds = 10;
+        c.wasapi.noAutoStreamRouting = MA_TRUE; // see OutputWatch
         if (ma_device_init(&ctx, &c, &dev) != MA_SUCCESS) return false;
         devOk = true;
         if (first) {
@@ -344,10 +389,23 @@ struct Engine {
 
     // ── decode thread ──
 
+    uint64_t decGen = 0;      // command the decode thread is carrying out
+
+    // Something went badly wrong, e.g. no memory: report the song as unplayable and wait for the next command.
+    void decodeFailed() {
+        std::lock_guard<std::mutex> l(m);
+        int t = 0; double s; { std::lock_guard<std::mutex> k(tm); where(t, s); }
+        errorTrack = cmd.load && cmdGen != fifoGen ? cmd.id : t ? t : decTrack;
+        errorText = "This file could not be decoded";
+        fifo.clear(); fifoFrames = 0; haveTrack = false; decTrack = 0;
+        decGen = fifoGen = cmdGen;
+        cv.notify_all();
+    }
+
     void decodeLoop() {
         std::unique_ptr<Decoder> d;
         std::vector<float> buf;
-        uint64_t gen = 0;
+        uint64_t &gen = decGen;
         bool eofSent = true;
         int cur = 0;
         std::unique_lock<std::mutex> l(m);
@@ -604,6 +662,7 @@ struct Engine {
                       std::chrono::steady_clock::time_point &lastTry) {
         std::unique_lock<std::mutex> g(dm, std::try_to_lock);
         if (!g) return;
+        if (watch.changed.exchange(false) && useDefault) openDevice(false); // follow the new default; started again below
         bool running = devOk && ma_device_get_state(&dev) == ma_device_state_started;
         if (playing && !running && now - lastTry > std::chrono::milliseconds(running ? 0 : 300)) {
             lastTry = now;
@@ -850,10 +909,49 @@ API int mp_device_select(int i) { // -1 = system default
 
 API void mp_free(void *p) { free(p); }
 
+// ── last words ──
+// Windows does not always record a crash in native code, so the engine writes it to the app's log itself.
+
+static wchar_t crashLog[MAX_PATH * 2];
+static LPTOP_LEVEL_EXCEPTION_FILTER earlierFilter;
+
+static void lastWords(const char *what) {
+    HANDLE f = CreateFileW(crashLog, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return;
+    SYSTEMTIME t; GetLocalTime(&t); char b[700]; DWORD n;
+    int k = snprintf(b, sizeof b, "%04d-%02d-%02d %02d:%02d:%02dZ [crash] %s\n", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond, what);
+    WriteFile(f, b, (DWORD)std::clamp(k, 0, (int)sizeof b - 1), &n, nullptr); CloseHandle(f);
+}
+
+static LONG WINAPI onCrash(EXCEPTION_POINTERS *x) {
+    auto *r = x->ExceptionRecord;
+    if (r->ExceptionCode != 0xE0434352) { // .NET errors are logged by the app
+        char name[MAX_PATH] = "?", b[400]; HMODULE m = nullptr;
+        if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)r->ExceptionAddress, &m)) GetModuleFileNameA(m, name, sizeof name);
+        const char *file = strrchr(name, '\\');
+        snprintf(b, sizeof b, "exception 0x%08lX in %s+0x%llX, thread %lu", r->ExceptionCode, file ? file + 1 : name, (unsigned long long)((char *)r->ExceptionAddress - (char *)m), GetCurrentThreadId());
+        lastWords(b);
+    }
+    return earlierFilter ? earlierFilter(x) : EXCEPTION_CONTINUE_SEARCH;
+}
+
+API void mp_crash_log(const wchar_t *path) {
+    if (*crashLog) return;
+    lstrcpynW(crashLog, path, MAX_PATH * 2);
+    earlierFilter = SetUnhandledExceptionFilter(onCrash);
+    signal(SIGABRT, [](int) { lastWords("the audio engine gave up (abort)"); });
+    std::set_terminate([] {
+        try { if (auto e = std::current_exception()) std::rethrow_exception(e); }
+        catch (const std::exception &e) { char b[300]; snprintf(b, sizeof b, "uncaught engine error: %s", e.what()); lastWords(b); }
+        catch (...) { lastWords("uncaught engine error"); }
+        abort();
+    });
+}
+
 static char *dup(const std::string &s) { char *p = (char *)malloc(s.size() + 1); memcpy(p, s.c_str(), s.size() + 1); return p; }
 
 // Returns key \x1f value \x1e key \x1f value ... in UTF-8, or null if there is no audio in the file.
-API char *mp_probe(const char *path) {
+API char *mp_probe(const char *path) try {
     av_log_set_level(AV_LOG_QUIET);
     AVFormatContext *f = nullptr;
     if (avformat_open_input(&f, path, nullptr, nullptr) < 0) return nullptr;
@@ -883,7 +981,7 @@ API char *mp_probe(const char *path) {
     add("#cover", cover ? "1" : "0");
     avformat_close_input(&f);
     return dup(out);
-}
+} catch (...) { return nullptr; }
 
 API unsigned char *mp_cover(const char *path, int *len) {
     *len = 0;
@@ -908,7 +1006,7 @@ API unsigned char *mp_cover(const char *path, int *len) {
 }
 
 // Fills `n` loudness values (0..1) and the exact decoded duration. Returns 0 on failure or cancel.
-API int mp_waveform(const char *path, float *peaks, int n, double *duration, const volatile int *cancel) {
+API int mp_waveform(const char *path, float *peaks, int n, double *duration, const volatile int *cancel) try {
     Decoder d; std::string err;
     if (!d.open(path, 0, err)) return 0;
     std::vector<float> buf, blocks;
@@ -936,4 +1034,4 @@ API int mp_waveform(const char *path, float *peaks, int n, double *duration, con
     }
     for (int i = 0; i < n; i++) peaks[i] /= mx;
     return 1;
-}
+} catch (...) { return 0; }

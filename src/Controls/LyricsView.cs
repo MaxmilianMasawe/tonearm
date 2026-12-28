@@ -19,13 +19,11 @@ public class LyricsView : ScrollViewer
     int active = -2; DateTime holdUntil; bool synced; (string? lrc, string? plain) showing;
     public event Action<double>? SeekTo;
 
-    static readonly DependencyProperty OffsetProperty = DependencyProperty.Register("Offset", typeof(double), typeof(LyricsView), new PropertyMetadata(0.0, (o, e) => ((LyricsView)o).ScrollToVerticalOffset((double)e.NewValue)));
-
     public LyricsView()
     {
         Content = panel; VerticalScrollBarVisibility = ScrollBarVisibility.Hidden; HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled; Focusable = false;
         SizeChanged += (_, _) => { Pad(); Center(false); };
-        PreviewMouseWheel += (_, _) => { holdUntil = DateTime.UtcNow.AddSeconds(3.5); BeginAnimation(OffsetProperty, null); };
+        PreviewMouseWheel += (_, _) => holdUntil = DateTime.UtcNow.AddSeconds(3.5);
         OpacityMask = new LinearGradientBrush([new(Colors.Transparent, 0), new(Colors.Black, 0.10), new(Colors.Black, 0.86), new(Colors.Transparent, 1)], new Point(0, 0), new Point(0, 1));
     }
 
@@ -39,7 +37,7 @@ public class LyricsView : ScrollViewer
         if (panel.Children.Count > 0 && showing == (lrc, plain)) return; // nothing new: keep the reader's place
         showing = (lrc, plain); panel.Children.Clear(); lines.Clear(); active = -2; holdUntil = default; synced = lrc != null;
         VerticalScrollBarVisibility = synced ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Auto;
-        BeginAnimation(OffsetProperty, null); ScrollToTop(); Pad();
+        SmoothScroll.Stop(this); ScrollToTop(); Pad();
         if (lrc != null)
             foreach (var l in Lrc.Parse(lrc)) lines.Add((l.Time, Add(l.Text.Length > 0 ? l.Text : "♪", l.Time)));
         else if (plain != null)
@@ -61,11 +59,11 @@ public class LyricsView : ScrollViewer
         t.SetResourceReference(TextBlock.FontFamilyProperty, "Display");
         if (time is { } at)
         {
-            t.FontSize = 29; t.LineHeight = 35; t.Margin = new Thickness(0, 10, 0, 10); t.Opacity = 0.34; t.Cursor = Cursors.Hand; t.Background = Brushes.Transparent;
+            t.FontSize = 29; t.LineHeight = 35; t.Margin = new Thickness(0, 10, 0, 10); t.Opacity = 0.5; t.Cursor = Cursors.Hand; t.Background = Brushes.Transparent;
             t.RenderTransformOrigin = new Point(0, 0.5);
             t.MouseLeftButtonUp += (_, _) => { holdUntil = default; SeekTo?.Invoke(at); };
             t.MouseEnter += (_, _) => { if (lines.FindIndex(l => l.text == t) != active) Fade(t, 0.7); };
-            t.MouseLeave += (_, _) => { int i = lines.FindIndex(l => l.text == t); if (i != active) Fade(t, i < active ? 0.5 : 0.34); };
+            t.MouseLeave += (_, _) => { int i = lines.FindIndex(l => l.text == t); if (i != active) Fade(t, i < active ? 0.5 : 0.5); };
         }
         else { t.FontSize = 21; t.LineHeight = 31; t.Opacity = 0.92; t.MinHeight = s.Length == 0 ? 20 : 0; }
         panel.Children.Add(t);
@@ -78,10 +76,10 @@ public class LyricsView : ScrollViewer
         if (synced || !IsVisible) return false;
         switch (k)
         {
-            case Key.Up: ScrollToVerticalOffset(VerticalOffset - 62); break;
-            case Key.Down: ScrollToVerticalOffset(VerticalOffset + 62); break;
-            case Key.PageUp: ScrollToVerticalOffset(VerticalOffset - ActualHeight * 0.75); break;
-            case Key.PageDown: ScrollToVerticalOffset(VerticalOffset + ActualHeight * 0.75); break;
+            case Key.Up: SmoothScroll.By(this, -62); break;
+            case Key.Down: SmoothScroll.By(this, 62); break;
+            case Key.PageUp: SmoothScroll.By(this, -ActualHeight * 0.75); break;
+            case Key.PageDown: SmoothScroll.By(this, ActualHeight * 0.75); break;
             case Key.Home: ScrollToTop(); break;
             case Key.End: ScrollToBottom(); break;
             default: return false;
@@ -99,7 +97,7 @@ public class LyricsView : ScrollViewer
         {
             int from = Math.Clamp(Math.Min(active, i) - 1, 0, lines.Count - 1), to = Math.Clamp(Math.Max(active, i) + 1, 0, lines.Count - 1);
             active = i;
-            for (int k = from; k <= to; k++) { Fade(lines[k].text, k == i ? 1 : k < i ? 0.5 : 0.34); AutomationProperties.SetItemStatus(lines[k].text, k == i ? "current" : ""); }
+            for (int k = from; k <= to; k++) { Fade(lines[k].text, k == i ? 1 : k < i ? 0.5 : 0.5); AutomationProperties.SetItemStatus(lines[k].text, k == i ? "current" : ""); }
             Center(true);
         }
         else if (holdUntil != default && DateTime.UtcNow > holdUntil) { holdUntil = default; Center(true); }
@@ -111,7 +109,6 @@ public class LyricsView : ScrollViewer
         var t = lines[active].text; UpdateLayout();
         double y = t.TranslatePoint(new Point(0, t.ActualHeight / 2), panel).Y + panel.Margin.Top - ActualHeight * 0.40;
         y = Math.Clamp(y, 0, ScrollableHeight);
-        if (!smooth || !SystemParameters.ClientAreaAnimation) { BeginAnimation(OffsetProperty, null); SetValue(OffsetProperty, y); ScrollToVerticalOffset(y); return; }
-        BeginAnimation(OffsetProperty, new DoubleAnimation(VerticalOffset, y, TimeSpan.FromMilliseconds(520)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+        if (smooth) SmoothScroll.To(this, y); else { SmoothScroll.Stop(this); ScrollToVerticalOffset(y); }
     }
 }

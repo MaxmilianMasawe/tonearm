@@ -26,6 +26,7 @@ public static class Engine
 
     [DllImport(Dll, CallingConvention = CC)] static extern int mp_init(int offline);
     [DllImport(Dll, CallingConvention = CC)] static extern void mp_shutdown();
+    [DllImport(Dll, CallingConvention = CC)] static extern void mp_crash_log([MarshalAs(UnmanagedType.LPWStr)] string path);
     [DllImport(Dll, CallingConvention = CC)] static extern void mp_load([MarshalAs(UnmanagedType.LPUTF8Str)] string path, int id, double start, int play);
     [DllImport(Dll, CallingConvention = CC)] static extern void mp_play();
     [DllImport(Dll, CallingConvention = CC)] static extern void mp_pause();
@@ -48,6 +49,8 @@ public static class Engine
     [DllImport(Dll, CallingConvention = CC)] static extern IntPtr mp_cover([MarshalAs(UnmanagedType.LPUTF8Str)] string path, out int len);
     [DllImport(Dll, CallingConvention = CC)] static extern int mp_waveform([MarshalAs(UnmanagedType.LPUTF8Str)] string path, float[] peaks, int n, out double duration, IntPtr cancel);
 
+    /// <summary>Has crashes in native code written to this file; nothing else records them.</summary>
+    public static void LogCrashes(string file) => mp_crash_log(file);
     public static bool Init() => mp_init(0) != 0;
     public static void Shutdown() => mp_shutdown();
     public static void Load(string path, int id, double start, bool play) => mp_load(path, id, start, play ? 1 : 0);

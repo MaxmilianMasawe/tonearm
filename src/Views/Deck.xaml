@@ -1,11 +1,11 @@
 <UserControl x:Class="Tonearm.Views.Deck" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:Tonearm.Controls">
-  <Border Background="{DynamicResource Raised}">
-    <Grid Height="112" Margin="20,0">
+  <Grid><Border Background="{DynamicResource Dock}" BorderBrush="{DynamicResource Rim}" BorderThickness="{DynamicResource DockLine}" Margin="{DynamicResource DockInset}" CornerRadius="{DynamicResource PanelRound}"/>
+    <Grid Height="112" Margin="24,0">
       <Grid.ColumnDefinitions><ColumnDefinition Width="3*" MinWidth="228" MaxWidth="400"/><ColumnDefinition Width="5*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
       <!-- what is playing -->
       <Grid x:Name="Info" VerticalAlignment="Center" Margin="0,0,16,0">
         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <Button x:Name="CoverButton" Style="{StaticResource ButtonBase}" Width="68" Height="68" ToolTip="Show lyrics" AutomationProperties.Name="Show lyrics" Click="Now_Click"><c:CoverView x:Name="Cover" Width="68" Height="68" Radius="7"/></Button>
+        <Button x:Name="CoverButton" Style="{StaticResource ButtonBase}" Width="68" Height="68" ToolTip="Show lyrics" AutomationProperties.Name="Show lyrics" Click="Now_Click"><c:CoverView x:Name="Cover" Width="68" Height="68" Radius="{DynamicResource CoverSmall}"/></Button>
         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0,4,0">
           <TextBlock x:Name="TitleText" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis"/>
           <TextBlock x:Name="ArtistText" Style="{StaticResource Dim}" Margin="0,3,0,0"/></StackPanel>
@@ -30,7 +30,7 @@
       </Grid>
       <!-- sound -->
       <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0,0,0">
-        <Button x:Name="SoundButton" Style="{StaticResource ButtonBase}" Height="60" Padding="13,0" Background="{DynamicResource Hover}" ToolTip="Change speed and pitch" AutomationProperties.Name="Speed and pitch" Click="Sound_Click">
+        <Button x:Name="SoundButton" Style="{StaticResource ButtonBase}" Height="60" Padding="13,0" Background="{DynamicResource Wash1}" ToolTip="Change speed and pitch" AutomationProperties.Name="Speed and pitch" Click="Sound_Click">
           <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="52"/><ColumnDefinition Width="Auto" MinWidth="52"/></Grid.ColumnDefinitions>
             <StackPanel><TextBlock Text="Speed" Style="{StaticResource Dim}" FontSize="11.5"/><TextBlock x:Name="SpeedRead" Text="100%" FontFamily="{StaticResource Display}" FontWeight="Bold" FontSize="19" Foreground="{DynamicResource Text}"/></StackPanel>
             <StackPanel Grid.Column="1" Margin="14,0,0,0"><TextBlock Text="Pitch" Style="{StaticResource Dim}" FontSize="11.5"/><TextBlock x:Name="PitchRead" Text="100%" FontFamily="{StaticResource Display}" FontWeight="Bold" FontSize="19" Foreground="{DynamicResource Text}"/></StackPanel></Grid></Button>
@@ -66,5 +66,5 @@
             <CheckBox x:Name="VoiceBox" Content="Keep voices natural when pitch changes" Margin="0,12,0,0" Checked="Voice_Click" Unchecked="Voice_Click"/>
             <Button x:Name="ResetButton" Style="{StaticResource Secondary}" Background="{DynamicResource Pressed}" Content="Reset both to 100" Margin="0,18,0,0" Click="Reset_Click"/>
           </StackPanel></Border></Popup>
-    </Grid></Border>
+    </Grid></Grid>
 </UserControl>

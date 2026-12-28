@@ -6,11 +6,14 @@
   <Grid x:Name="Root">
     <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
 
+    <c:Backdrop Grid.RowSpan="2"/>
+
     <!-- library -->
     <Grid x:Name="Shell">
       <Grid.ColumnDefinitions><ColumnDefinition Width="224"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <Border Background="{DynamicResource BgDeep}">
-        <DockPanel Margin="12,0,12,12">
+      <Border Background="{DynamicResource Side}" BorderBrush="{DynamicResource Rim}" BorderThickness="{DynamicResource SideLine}" Margin="{DynamicResource SideInset}" CornerRadius="{DynamicResource PanelRound}"/>
+      <Border>
+        <DockPanel Margin="16,0,16,12">
           <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="60" Margin="10,2,0,0">
             <TextBlock Text="Tonearm" FontFamily="{StaticResource Display}" FontWeight="Bold" FontSize="22" VerticalAlignment="Center"/></StackPanel>
           <StackPanel DockPanel.Dock="Top">
@@ -29,7 +32,7 @@
           <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="PlaylistNav"/></ScrollViewer>
         </DockPanel>
       </Border>
-      <Grid Grid.Column="1">
+      <Grid Grid.Column="1" Background="{DynamicResource Veil}">
         <Grid.RowDefinitions><RowDefinition Height="60"/><RowDefinition/></Grid.RowDefinitions>
         <Grid x:Name="TopBar" Margin="28,0,150,0" VerticalAlignment="Center"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition MaxWidth="330"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
           <Button x:Name="BackButton" Style="{StaticResource Icon}" Content="&#xE72B;" ToolTip="Back" Margin="-8,0,8,0" Visibility="Collapsed" Click="Back_Click" WindowChrome.IsHitTestVisibleInChrome="True"/>

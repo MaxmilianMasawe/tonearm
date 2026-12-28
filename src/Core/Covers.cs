@@ -75,25 +75,6 @@ public static class Covers
     }
 
     public static string? PathOf(string? key) => key != null && File.Exists(Path.Combine(Dir, key)) ? Path.Combine(Dir, key) : null;
-
-    /// <summary>The colour a cover is remembered by: hue (degrees) and how colourful it is.</summary>
-    public static (double hue, double chroma) Dominant(BitmapSource img)
-    {
-        var c = new FormatConvertedBitmap(new TransformedBitmap(img, new ScaleTransform(40.0 / img.PixelWidth, 40.0 / img.PixelHeight)), PixelFormats.Bgra32, null, 0);
-        int w = c.PixelWidth, h = c.PixelHeight; var px = new byte[w * h * 4]; c.CopyPixels(px, w * 4, 0);
-        var bins = new double[36]; var chroma = new double[36]; double all = 0;
-        for (int i = 0; i < px.Length; i += 4)
-        {
-            var (L, C, H) = Oklch.From(px[i + 2], px[i + 1], px[i]);
-            double weight = C * C * (L is > 0.25 and < 0.95 ? 1 : 0.25); all += C;
-            int b = (int)(H / 10) % 36; bins[b] += weight; chroma[b] += C * weight;
-        }
-        int best = Enumerable.Range(0, 36).MaxBy(i => bins[i] + 0.6 * (bins[(i + 1) % 36] + bins[(i + 35) % 36]));
-        double sw = 0, off = 0, ch = 0;
-        for (int d = -1; d <= 1; d++) { int k = (best + d + 36) % 36; sw += bins[k]; off += bins[k] * d * 10; ch += chroma[k]; }
-        if (sw <= 0 || all / (w * h) < 0.012) return (0, 0);
-        return ((best * 10 + 5 + off / sw + 360) % 360, ch / sw);
-    }
 }
 
 public static class Oklch
