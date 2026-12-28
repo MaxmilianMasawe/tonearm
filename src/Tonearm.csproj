@@ -9,7 +9,7 @@
     <RootNamespace>Tonearm</RootNamespace>
     <AssemblyName>Tonearm</AssemblyName>
     <StartupObject>Tonearm.Program</StartupObject>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
