@@ -6,7 +6,7 @@ What sets it apart is what you can do with a song while it plays: slow it down o
 
 There is no account, no adverts and no streaming.
 
-![A song playing in Tonearm, with its cover on the left and time-synced lyrics on the right](docs/screenshots/lyrics.png)
+![A song playing in Tonearm, with its cover on the left, time-synced lyrics on the right and a green stitched backdrop](docs/screenshots/lyrics.jpg)
 
 ## Download
 
@@ -18,11 +18,14 @@ Needs 64-bit Windows 10 (version 2004) or later. The app is not code-signed, so 
 
 ## Screenshots
 
+The whole window changes with the cover of the song that is playing. These are all the same app.
+
 | | |
 | --- | --- |
-| **Songs**<br>![The song list, with album, lyrics status and length for each song](docs/screenshots/songs.png) | **Albums**<br>![A grid of album covers](docs/screenshots/albums.png) |
-| **Artists**<br>![A grid of artists with the number of songs by each](docs/screenshots/artists.png) | **Liked songs**, in the colours of the current cover<br>![The liked songs list with a green theme](docs/screenshots/liked.png) |
-| **Lyrics finder**<br>![The lyrics finder, listing songs that still need lyrics](docs/screenshots/lyrics-finder.png) | |
+| **Songs**<br>![The song list over a purple backdrop of butterflies](docs/screenshots/songs.jpg) | **Albums**<br>![A grid of album covers over strips of film](docs/screenshots/albums.jpg) |
+| **Liked songs**<br>![The liked songs list in red, with light falling through window blinds](docs/screenshots/liked.jpg) | **Lyrics finder**<br>![The lyrics finder over a road at night, listing songs that still need lyrics](docs/screenshots/lyrics-finder.jpg) |
+
+![The lyrics screen with rows of pixel-art space invaders, which also form the visualiser](docs/screenshots/lyrics-invaders.jpg)
 
 ## Features
 
@@ -45,7 +48,7 @@ Needs 64-bit Windows 10 (version 2004) or later. The app is not code-signed, so 
 **Playback**
 - Plays anything FFmpeg can decode, including MP3, FLAC, M4A/AAC/ALAC, OGG, Opus, WAV, WMA, AIFF, APE, WavPack, DSD, AC3, DTS and tracker modules. DRM-protected files cannot be played.
 - No gaps between songs, shuffle and repeat, a choice of sound output, and support for keyboard media keys.
-- The window takes its colours from the cover of the album that is playing.
+- The window dresses to match the cover that is playing. There are 189 designs, from vinyl, marble, silk and stained glass to koi ponds, city skylines, needle meters, paper lanterns and black holes, each painted from the cover's own colours, light and shapes. They change the corners and panels too, and every design has its own pair of music graphs: 54 kinds of visualiser and 40 kinds of seek bar, such as pine trees, piano keys, guitar strings, candles and film strips. The cover picks one that suits it and that you have not seen recently. A switch in Settings turns this down to one calm colour.
 
 ## Keyboard
 
@@ -76,7 +79,7 @@ To find lyrics, Tonearm sends the song's title, artist and length to lrclib.net,
 | `native/engine.cpp` | Audio engine (C++): FFmpeg decoding, Rubber Band stretching, miniaudio output, gapless queue |
 | `src/Core` | Library, player, lyrics search, theme (C#) |
 | `src/Views`, `src/Controls` | Interface (WPF) |
-| `tests` | `engine_test.py` measures real engine output; `LyricsTest` checks name clean-up and lyrics matching |
+| `tests` | `engine_test.py` measures real engine output; `LyricsTest` checks name clean-up and lyrics matching; `LookTest` checks how covers are read and that every design paints; `ScrollTest` measures scrolling in the real window |
 
 Rebuild with `.\build.ps1`, even while Tonearm is open; the new version starts next time (add `-Native` to recompile the engine). `.\release.ps1` packs the downloadable zip. Both need the .NET SDK, FFmpeg and packages in `.tools`, which is not part of this repository.
 
